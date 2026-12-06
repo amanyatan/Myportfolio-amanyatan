@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 90" width="140" height="90" role="img" aria-label="Join the Meeting">
+  <!-- JM in blocky pixel type; the grey copy is the 3D extrusion; transparent background -->
+  <defs>
+    <g id="jm">
+      <!-- J -->
+      <rect x="10" y="14" width="46" height="14"/>
+      <rect x="42" y="14" width="14" height="52"/>
+      <rect x="10" y="52" width="46" height="14"/>
+      <rect x="10" y="40" width="14" height="26"/>
+      <!-- M -->
+      <rect x="72" y="14" width="14" height="52"/>
+      <rect x="116" y="14" width="14" height="52"/>
+      <rect x="72" y="14" width="58" height="14"/>
+      <rect x="94" y="28" width="14" height="20"/>
+    </g>
+  </defs>
+  <use href="#jm" x="-5" y="6" fill="#8A8A8A"/>
+  <use href="#jm" fill="#FFFFFF"/>
+</svg>

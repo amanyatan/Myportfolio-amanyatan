@@ -140,8 +140,6 @@ export const TechStackSection: React.FC = () => {
         minHeight: '100vh',
         overflow: 'hidden',
         backgroundColor: 'var(--bg-primary)',
-        borderTop: '1px solid var(--border)',
-        boxShadow: '0 -20px 50px rgba(0,0,0,0.6)',
       }}
     >
       <div
@@ -153,19 +151,19 @@ export const TechStackSection: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          padding: 'clamp(48px, 8vw, 96px) 6%',
+          padding: 'clamp(56px, 9vh, 90px) 6%',
         }}
       >
         <h1
           className="reveal techstack-title"
           style={{
-            fontSize: 'clamp(40px, 8vw, 120px)',
+            fontSize: 'var(--sec-title)',
             textTransform: 'uppercase',
             letterSpacing: '-0.04em',
             margin: 0,
-            marginBottom: 'clamp(32px, 5vw, 64px)',
+            marginBottom: 'clamp(14px, 3vh, 40px)',
             lineHeight: 0.9,
-            color: 'white',
+            color: 'var(--text-primary)',
             fontFamily: "'Montserrat', sans-serif",
             fontWeight: 900,
           }}
@@ -225,7 +223,7 @@ export const TechStackSection: React.FC = () => {
               borderRadius: '16px',
               overflow: 'hidden',
               border: '1px solid var(--border)',
-              background: 'rgba(255,255,255,0.03)',
+              background: 'rgba(var(--fg-rgb),0.03)',
               alignSelf: 'stretch',
             }}
           >
@@ -250,7 +248,7 @@ export const TechStackSection: React.FC = () => {
                   display: 'block',
                   width: '100%',
                   height: 'auto',
-                  maxHeight: '70vh',
+                  maxHeight: '62vh',
                   objectFit: 'cover',
                   objectPosition: 'top center',
                 }}
@@ -274,7 +272,7 @@ export const TechStackSection: React.FC = () => {
             >
               <span
                 style={{
-                  color: 'white',
+                  color: 'var(--text-primary)',
                   fontWeight: 600,
                   fontSize: 'clamp(14px, 1.5vw, 17px)',
                   letterSpacing: '0.02em',
@@ -282,6 +280,31 @@ export const TechStackSection: React.FC = () => {
               >
                 My resume
               </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+              <a
+                href={resumeImage}
+                download="Aman-Yatan-Resume.png"
+                aria-label="Download resume"
+                className="techstack-expand"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 38,
+                  height: 38,
+                  borderRadius: '10px',
+                  border: '1px solid rgba(var(--fg-rgb),0.25)',
+                  background: 'rgba(var(--fg-rgb),0.1)',
+                  color: 'var(--heading)',
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v12" />
+                  <polyline points="7 11 12 16 17 11" />
+                  <path d="M4 20h16" />
+                </svg>
+              </a>
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
@@ -294,9 +317,9 @@ export const TechStackSection: React.FC = () => {
                   width: 38,
                   height: 38,
                   borderRadius: '10px',
-                  border: '1px solid rgba(255,255,255,0.25)',
-                  background: 'rgba(255,255,255,0.1)',
-                  color: 'white',
+                  border: '1px solid rgba(var(--fg-rgb),0.25)',
+                  background: 'rgba(var(--fg-rgb),0.1)',
+                  color: 'var(--text-primary)',
                   cursor: 'zoom-in',
                   backdropFilter: 'blur(4px)',
                 }}
@@ -308,6 +331,7 @@ export const TechStackSection: React.FC = () => {
                   <line x1="3" y1="21" x2="10" y2="14" />
                 </svg>
               </button>
+              </div>
             </div>
           </div>
         </div>
@@ -343,9 +367,9 @@ export const TechStackSection: React.FC = () => {
               width: 44,
               height: 44,
               borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.25)',
-              background: 'rgba(255,255,255,0.1)',
-              color: 'white',
+              border: '1px solid rgba(var(--fg-rgb),0.25)',
+              background: 'rgba(var(--fg-rgb),0.1)',
+              color: 'var(--text-primary)',
               fontSize: 22,
               lineHeight: 1,
               cursor: 'pointer',
@@ -364,7 +388,7 @@ export const TechStackSection: React.FC = () => {
               height: 'auto',
               borderRadius: '12px',
               boxShadow: '0 30px 80px rgba(0,0,0,0.6)',
-              border: '1px solid rgba(255,255,255,0.12)',
+              border: '1px solid rgba(var(--fg-rgb),0.12)',
             }}
           />
         </div>

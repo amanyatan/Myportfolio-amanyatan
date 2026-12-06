@@ -10,16 +10,17 @@
  * 5. Neo-Brutalism & Modern UI: Bold borders, distinct shadows, and premium interactive elements.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Lenis from '@studio-freight/lenis';
-import { CustomCursor } from './components/CustomCursor';
 import { useScrollReveal } from './hooks/useScrollReveal';
-import geminiImage from './assets/Gemini_Generated_Image_cs5d5ycs5d5ycs5d.png';
-import { DraggableCardDemo } from './components/DraggableCardDemo';
-import { WebGLShader } from './components/ui/web-gl-shader';
+import { WorkExperience } from './components/WorkExperience';
+import { Wins } from './components/Wins';
+import { AboutSlider } from './components/AboutSlider';
+import { TypeGarden } from './components/TypeGarden';
 import { ProjectsSection } from './components/ProjectsSection';
 import { TechStackSection } from './components/TechStackSection';
 import { GetInTouch } from './components/GetInTouch';
+import { LifeMenu } from './components/LifeMenu';
 
 function App() {
   // Hook to handle scroll reveal animations (adding .active class to .reveal elements)
@@ -27,7 +28,17 @@ function App() {
 
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // scroll positions before each nav jump, so the nav-bar back button can return
+  const backStack = useRef<number[]>([]);
+  const [canBack, setCanBack] = useState(false);
+  const goBack = () => {
+    const y = backStack.current.pop();
+    setCanBack(backStack.current.length > 0);
+    if (y != null) window.scrollTo({ top: y, behavior: 'smooth' });
+  };
+
   const navigateTo = (selector: string) => {
+    backStack.current.push(window.scrollY); setCanBack(true);
     setMenuOpen(false);
     setTimeout(() => {
       if (selector === 'top') { window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -165,21 +176,24 @@ function App() {
   return (
     <>
       <div className="noise" />
-      <CustomCursor />
 
       {/* ── Mobile Full-Screen Menu Overlay ── */}
       <div className={`nav-mobile-menu${menuOpen ? ' open' : ''}`}>
+        {/* back: return to where you were before the last menu jump, or just close the menu */}
+        <button className="menu-back" onClick={() => { setMenuOpen(false); if (canBack) goBack(); }}>‹ Back</button>
         <button onClick={() => navigateTo('top')}>HOME</button>
         <button onClick={() => navigateTo('#about')}>WHOAMI</button>
         <button onClick={() => navigateTo('#techstack')}>TECHSTACK</button>
+        <button onClick={() => navigateTo('#wins')}>WINS</button>
         <button onClick={() => navigateTo('#projects')}>PROJECTS</button>
         <button onClick={() => navigateTo('#contact')}>TALK</button>
+        <LifeMenu inline onPick={() => navigateTo('top')} />
       </div>
 
       <div className="stack-container">
         {/* 1. Hero Sticky Panel */}
         <div className="stack-panel hero">
-          <WebGLShader />
+          <TypeGarden />
 
           {/* Navigation */}
           <nav style={{
@@ -195,8 +209,10 @@ function App() {
             fontSize: '14px',
             alignItems: 'center'
           }}>
-            <div style={{ fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', fontSize: 'clamp(13px, 2vw, 16px)' }}>
-              AMAN©
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', fontSize: 'clamp(13px, 2vw, 16px)' }}>
+                AMAN©
+              </div>
             </div>
 
             {/* Desktop nav links */}
@@ -204,10 +220,13 @@ function App() {
               <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit', color: 'var(--text-primary)' }}>HOME?</button>
               <button onClick={() => navigateTo('#about')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>WHOAMI?</button>
               <button onClick={() => navigateTo('#techstack')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>TECHSTACK?</button>
+              <button onClick={() => navigateTo('#wins')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>WINS?</button>
               <button onClick={() => navigateTo('#projects')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>PROJECTS?</button>
               <button onClick={() => navigateTo('#contact')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>TALK?</button>
+              <LifeMenu />
             </div>
 
+            {/* See Aman's Life dropdown + hamburger (mobile only) */}
             {/* Hamburger (mobile only) */}
             <button
               className={`nav-hamburger${menuOpen ? ' open' : ''}`}
@@ -218,53 +237,40 @@ function App() {
             </button>
           </nav>
 
-          <div className="hero-content" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', alignItems: 'center', flex: 1, paddingTop: '80px', width: '100%' }}>
-            <h1 style={{
-              fontSize: 'clamp(42px, 14vw, 220px)',
-              textTransform: 'uppercase',
-              letterSpacing: '-0.04em',
-              textAlign: 'center',
-              margin: 0,
-              lineHeight: 1,
-              color: 'white',
-              wordBreak: 'break-word'
-            }}>
-              AMAN YATAN
-            </h1>
-          </div>
-        </div>
+                  </div>
 
         {/* 3. About Sticky Panel — clean solid background, no animation */}
         <div id="about" className="stack-panel about" style={{ backgroundColor: 'var(--bg-primary)' }}>
-          <div className="container" style={{ paddingTop: 'clamp(48px, 8vw, 96px)', paddingBottom: 'clamp(48px, 8vw, 128px)' }}>
+          <div className="container" style={{ paddingTop: 'clamp(56px, 9vh, 88px)', paddingBottom: 'clamp(24px, 5vh, 64px)' }}>
             {/* About: text left, image right — stacks vertically on mobile */}
               <div className="about-grid">
               <div style={{ gridColumn: 'span 6' }}>
                 <div className="reveal">
                   <h2 style={{
-                    fontSize: 'clamp(40px, 8vw, 120px)',
+                    fontSize: 'var(--sec-title)',
                     textTransform: 'uppercase',
                     letterSpacing: '-0.04em',
-                    margin: '0 0 var(--spacing-40) 0',
+                    margin: '0 0 clamp(14px, 3vh, 32px) 0',
                     lineHeight: 0.9,
-                    color: 'white',
+                    color: 'var(--text-primary)',
                     fontFamily: "'Montserrat', sans-serif",
                     fontWeight: 900
                   }}>About</h2>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-                  <p className="reveal stagger-1">Full-Stack Developer · UI/UX Designer · Generative &amp; Agentic AI Engineer — crafting end-to-end digital experiences from pixel-perfect interfaces to intelligent, autonomous systems.</p>
-                  <p className="reveal stagger-2">4+ internships across diverse companies, startups &amp; firms — shipping production-grade work and leaving a real-world impact at every stage.</p>
-                  <p className="reveal stagger-3">Relentlessly passionate about everything tech — from pixels to pipelines, always building, always evolving.</p>
+                <div className="about-copy">
+                  <div className="reveal stagger-1">
+                    <div className="about-iam">I&rsquo;m</div>
+                    <p>Full Stack Developer, UI/UX Designer, Web Designer &amp; AI Automation Engineer.</p>
+                  </div>
+                  <p className="reveal stagger-2">Worked with 6+ companies across diverse startups, firms &amp; LLPs.</p>
+                  <p className="reveal stagger-3">I create AI automations that take repetitive work off people&rsquo;s plates, build full-stack web applications end to end, and design web experiences, with multiple projects shipped along the way.</p>
                 </div>
               </div>
 
               <div style={{ gridColumn: 'span 1' }}></div>
 
               <div style={{ gridColumn: 'span 5' }}>
-                <div className="reveal slide-right" style={{ width: '100%', aspectRatio: '9/16', borderRadius: '24px', overflow: 'hidden', border: '1px solid var(--border)' }}>
-                  <img src={geminiImage} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} alt="Gemini Generated Profile" />
-                </div>
+                <div className="reveal slide-right"><AboutSlider /></div>
               </div>
             </div>
           </div>
@@ -274,12 +280,11 @@ function App() {
         {/* 3.5 My Techstack Sticky Panel */}
         <TechStackSection />
 
-        {/* 4. Services Sticky Panel */}
-        <div className="stack-panel services" style={{ backgroundColor: 'var(--bg-primary)' }}>
-          <div className="container">
-            <DraggableCardDemo />
-          </div>
-        </div>
+        {/* 4. Work Experience Sticky Panel */}
+        <WorkExperience />
+
+        {/* Wins & Achievements */}
+        <Wins />
 
         {/* 4. Projects Sticky Panel */}
         <ProjectsSection />
@@ -287,20 +292,8 @@ function App() {
         {/* 5. Contact / Footer Sticky Panel */}
         <div id="contact" className="stack-panel stunning" style={{ backgroundColor: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
           <div className="container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--spacing-40)' }}>
-            <div className="reveal active">
-              <h2 className="glow-text" style={{
-                fontSize: 'clamp(40px, 8vw, 120px)',
-                textTransform: 'uppercase',
-                letterSpacing: '-0.04em',
-                margin: 0,
-                lineHeight: 0.9,
-                color: 'white',
-                fontFamily: "'Montserrat', sans-serif",
-                fontWeight: 900,
-                textAlign: 'center'
-              }}>
-                GET IN TOUCH
-              </h2>
+            <div className="contact-garden" aria-label="Get in touch">
+              <TypeGarden text="GET IN TOUCH" hero={false} />
             </div>
             
             <div className="reveal active" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>

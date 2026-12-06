@@ -46,55 +46,26 @@ export const ContactCharacter: React.FC = () => {
     return null;
   }
 
-  // Desktop: absolute positioning
-  if (!isMobile) {
-    return (
-      <div
-        style={{
-          position: 'absolute',
-          right: '5%',
-          bottom: '15%',
-          width: '200px',
-          height: '200px',
-          zIndex: 10,
-          pointerEvents: 'none',
-        }}
-      >
-        <img
-          src={frames[currentFrame]}
-          alt="Character animation"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            imageRendering: 'pixelated',
-          }}
-        />
-      </div>
-    );
-  }
-
-  // Mobile: relative positioning with centered layout
+  // Sits on top of the icon it is placed in (the parent is position: relative). The frames are 16:9 inside a square box,
+  // so ~27% of the box is transparent below the feet; shift by that so the feet land on the icon's top edge.
+  const size = isMobile ? 140 : 200;
   return (
     <div
       style={{
-        position: 'relative',
-        width: '140px',
-        height: '140px',
-        margin: '40px auto 0',
-        zIndex: 10,
+        position: 'absolute',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        bottom: `calc(100% - 3px - ${(0.268 * size).toFixed(1)}px)`,
+        width: `${size}px`,
+        height: `${size}px`,
+        zIndex: 15,
         pointerEvents: 'none',
       }}
     >
       <img
         src={frames[currentFrame]}
         alt="Character animation"
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          imageRendering: 'pixelated',
-        }}
+        style={{ width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' }}
       />
     </div>
   );
