@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 
-export const ContactCharacter: React.FC = () => {
+// place: the laptop character sits on LinkedIn on phones and on GitHub (the corner icon) on laptop/desktop
+export const ContactCharacter: React.FC<{ place: 'phone' | 'desktop' }> = ({ place }) => {
   const [currentFrame, setCurrentFrame] = useState(0);
   const [frames, setFrames] = useState<string[]>([]);
   const [isMobile, setIsMobile] = useState(false);
+  const [phone, setPhone] = useState(false);
 
   useEffect(() => {
     // Check if mobile on mount and window resize
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    const checkMobile = () => { setIsMobile(window.innerWidth < 768); setPhone(window.innerWidth <= 600); };
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -20,14 +22,12 @@ export const ContactCharacter: React.FC = () => {
       { eager: true }
     );
 
-    // Extract and sort frames by name to ensure correct order
+    // Sort by the SOURCE path (01.png, 02.png...). Sorting by the built URL breaks in production,
+    // where Vite renames files with a hash (02-UwhtU2GL.png) and the frame order gets scrambled.
+    const num = (path: string) => parseInt(path.match(/(\d+)\.png/)?.[1] || '0');
     const frameList = Object.entries(frameModules)
-      .map(([, module]) => module.default)
-      .sort((a, b) => {
-        const aNum = parseInt(a.match(/(\d+)\.png/)?.[1] || '0');
-        const bNum = parseInt(b.match(/(\d+)\.png/)?.[1] || '0');
-        return aNum - bNum;
-      });
+      .sort(([a], [b]) => num(a) - num(b))
+      .map(([, module]) => module.default);
 
     setFrames(frameList);
   }, []);
@@ -42,7 +42,7 @@ export const ContactCharacter: React.FC = () => {
     return () => clearInterval(interval);
   }, [frames]);
 
-  if (frames.length === 0) {
+  if (frames.length === 0 || (place === 'phone') !== phone) {
     return null;
   }
 

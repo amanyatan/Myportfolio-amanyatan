@@ -20,14 +20,12 @@ export const InstaCharacter = () => {
       { eager: true }
     );
 
-    // Extract and sort frames by name to ensure correct order
+    // Sort by the SOURCE path (01.png, 02.png...). Sorting by the built URL breaks in production,
+    // where Vite renames files with a hash (02-UwhtU2GL.png) and the frame order gets scrambled.
+    const num = (path) => parseInt(path.match(/(\d+)\.png/)?.[1] || '0');
     const frameList = Object.entries(frameModules)
-      .map(([, module]) => module.default)
-      .sort((a, b) => {
-        const aNum = parseInt(a.match(/(\d+)\.png/)?.[1] || '0');
-        const bNum = parseInt(b.match(/(\d+)\.png/)?.[1] || '0');
-        return aNum - bNum;
-      });
+      .sort(([a], [b]) => num(a) - num(b))
+      .map(([, module]) => module.default);
 
     setFrames(frameList);
   }, []);
