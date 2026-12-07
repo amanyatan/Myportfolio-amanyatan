@@ -16,17 +16,45 @@ import { useScrollReveal } from './hooks/useScrollReveal';
 import { WorkExperience } from './components/WorkExperience';
 import { Wins } from './components/Wins';
 import { AboutSlider } from './components/AboutSlider';
+import { ScrollMenu, type ScrollStyle } from './components/ScrollMenu';
 import { TypeGarden } from './components/TypeGarden';
 import { ProjectsSection } from './components/ProjectsSection';
 import { TechStackSection } from './components/TechStackSection';
 import { GetInTouch } from './components/GetInTouch';
 import { LifeMenu } from './components/LifeMenu';
 
+// Each page stays fully on screen for HOLD extra screens of scrolling before the next transition starts.
+const HOLD = 0.5;
+
+// How each page arrives (index = the page that is entering), per "Choose your scroll" option:
+//   split      = opens from the middle of the screen with its title
+//   horizontal = the next page comes in from the right, both pages move left
+//   old        = the next page slides over the pinned one, which scales/fades/blurs
+const MODES: Record<ScrollStyle, string[]> = {
+  mix: ['', 'split', 'horizontal', 'old', 'old', 'old', 'split'], // the default: a different move for different pages
+  horizontal: ['', ...Array(6).fill('horizontal')],
+  split: ['', ...Array(6).fill('split')],
+  classic: ['', ...Array(6).fill('old')]
+};
+
 function App() {
   // Hook to handle scroll reveal animations (adding .active class to .reveal elements)
   useScrollReveal();
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // "Choose your scroll" (desktop/laptop): remembered between visits
+  const [scrollStyle, setScrollStyle] = useState<ScrollStyle>(() => {
+    const saved = localStorage.getItem('scrollStyle') as ScrollStyle;
+    return saved && saved in MODES ? saved : 'mix';
+  });
+  const styleRef = useRef(scrollStyle);
+  const refreshRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    styleRef.current = scrollStyle;
+    localStorage.setItem('scrollStyle', scrollStyle);
+    refreshRef.current?.();
+  }, [scrollStyle]);
 
   // scroll positions before each nav jump, so the nav-bar back button can return
   const backStack = useRef<number[]>([]);
@@ -41,7 +69,11 @@ function App() {
     backStack.current.push(window.scrollY); setCanBack(true);
     setMenuOpen(false);
     setTimeout(() => {
-      if (selector === 'top') { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      const panels = Array.from(document.querySelectorAll('.stack-panel'));
+      const idx = selector === 'top' ? 0 : panels.indexOf(document.querySelector(selector) as Element);
+      if (window.matchMedia('(min-width: 769px)').matches && idx >= 0) {
+        window.scrollTo({ top: idx * window.innerHeight * (1 + HOLD), behavior: 'smooth' }); // one page = a screen + its hold
+      } else if (selector === 'top') { window.scrollTo({ top: 0, behavior: 'smooth' }); }
       else { document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' }); }
     }, 200);
   };
@@ -75,101 +107,95 @@ function App() {
     requestAnimationFrame(raf);
 
     /**
-     * setPanelBounds:
-     * Calculates and adjusts the top position of sticky panels.
-     * If a panel is taller than the viewport (e.g. on smaller screens or content-heavy pages),
-     * it adjusts the top position so the user can scroll to the bottom of the panel before it sticks.
+     * Page-to-page transitions (desktop): every page is one screen tall and pinned; the user's scroll scrubs a
+     * transition (three kinds, see MODE below). Phones keep the natural vertical flow (the panels are not sticky there).
      */
-    const setPanelBounds = () => {
+    const LABELS: Record<string, string> = { about: 'About', techstack: 'Tech Stack', work: 'Experience', wins: 'Wins', projects: 'Projects', contact: 'Get in Touch' };
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('.stack-panel'));
+    const covers = panels.map((p, k) => {
+      if (k === 0) return null;
+      const cover = document.createElement('div');
+      cover.className = 'panel-cover';
+      cover.setAttribute('aria-hidden', 'true');
+      cover.innerHTML = `<span class="pc-text">${[...(LABELS[p.id] || '')].map(c => `<span class="pc-char">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</span>`;
+      p.appendChild(cover);
+      return cover;
+    });
+
+    const contentOf = (p: HTMLElement) => Array.from(p.querySelectorAll<HTMLElement>('.container, .hero-content, nav, canvas, section:not(.stack-panel)'));
+    const fx = panels.map(() => false);
+    const clearFx = (k: number) => {
+      if (!fx[k]) return;
+      contentOf(panels[k]).forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.style.filter = ''; });
+      fx[k] = false;
+    };
+    const applyFx = (k: number, scale: number, opacity: number, blur: number) => {
+      contentOf(panels[k]).forEach(el => {
+        el.style.transform = `scale(${scale})`;
+        el.style.opacity = String(opacity);
+        el.style.filter = blur > 0.1 ? `blur(${blur}px)` : '';
+      });
+      fx[k] = true;
+    };
+
+    const update = (scroll: number) => {
       const vh = window.innerHeight;
-      const panels = document.querySelectorAll('.stack-panel');
-      panels.forEach((panel) => {
-        const htmlPanel = panel as HTMLElement;
-        const height = htmlPanel.offsetHeight;
-        if (height > vh) {
-          htmlPanel.style.top = `-${height - vh}px`;
-        } else {
-          htmlPanel.style.top = '0px';
+      const step = vh * (1 + HOLD); // scroll distance from one page to the next
+      const MODE = MODES[styleRef.current];
+      const on = desktop.matches;
+      panels.forEach((p, k) => {
+        const cover = covers[k];
+        if (cover) cover.style.display = 'none';
+        if (!on) { p.style.visibility = ''; p.style.transform = ''; p.style.clipPath = ''; clearFx(k); return; }
+
+        const pe = k > 0 ? clamp01((scroll - (k * step - vh)) / vh) : 1; // this page arriving
+        const px = k < panels.length - 1 ? clamp01((scroll - ((k + 1) * step - vh)) / vh) : 0; // this page being left (= the next one arriving)
+        let visibility = '', transform = '', clip = '';
+
+        if (k > 0 && MODE[k] === 'split') {
+          // dead zone + a minimum band height, so a hairline never shows when the scroll has barely started
+          if (pe < 0.02) { visibility = 'hidden'; clip = 'inset(50% 0)'; }
+          else if (pe < 1) {
+            visibility = 'visible';
+            transform = `translateY(${scroll - k * step}px)`; // hold the page in place while it opens
+            clip = `inset(${(1 - (0.08 + 0.92 * ((pe - 0.02) / 0.98))) * 50}% 0)`;
+            if (cover) {
+              cover.style.display = 'grid';
+              cover.style.opacity = String(1 - clamp01((pe - 0.3) / 0.55));
+              cover.querySelectorAll<HTMLElement>('.pc-char').forEach((c, i) => {
+                const t = clamp01((pe - 0.04 - i * 0.05) / 0.25);
+                c.style.opacity = String(t);
+                c.style.transform = `translateY(${(1 - t) * 50}px)`;
+              });
+            }
+          }
         }
+        if (k > 0 && MODE[k] === 'horizontal' && pe > 0 && pe < 1) transform = `translate(${(1 - pe) * 100}%, ${scroll - k * step}px)`; // slides in from the right, held at the top
+        if (MODE[k + 1] === 'horizontal' && px > 0) transform = `translateX(${-px * 100}%)`; // leaves to the left
+        p.style.visibility = visibility; p.style.transform = transform; p.style.clipPath = clip;
+
+        if (k > 0 && MODE[k] === 'old' && pe > 0 && pe < 1) applyFx(k, 0.9 + 0.1 * pe, Math.min(1, pe * 1.5), (1 - pe) * 15);
+        else if (MODE[k + 1] === 'old' && px > 0) applyFx(k, 1 + 0.05 * px, Math.max(0, 1 - px * 1.2), px * 15);
+        else clearFx(k);
       });
     };
 
-    // Initialize bounds and listen to window resize
-    setTimeout(setPanelBounds, 100);
-    window.addEventListener('resize', setPanelBounds);
-
-    /**
-     * onScroll:
-     * Dynamic scroll transition handler.
-     * Evaluates the current scroll offset relative to each panel's top/bottom bounds
-     * and applies a smooth transition (scale, opacity, blur) to content elements.
-     */
-    const onScroll = ({ scroll }: { scroll: number }) => {
-      const vh = window.innerHeight;
-      const panels = document.querySelectorAll('.stack-panel');
-
-      panels.forEach((panel) => {
-        const htmlPanel = panel as HTMLElement;
-        // Select direct content containers inside the sticky panels to apply transition effects
-        const contentElements = htmlPanel.querySelectorAll('.container, .hero-content, nav, canvas, section:not(.stack-panel)');
-
-        const offsetTop = htmlPanel.offsetTop;
-        const offsetHeight = htmlPanel.offsetHeight;
-
-        // Transition ranges
-        const enterStart = offsetTop - vh;
-        const enterEnd = offsetTop;
-        const exitStart = offsetTop + offsetHeight - vh;
-        const exitEnd = offsetTop + offsetHeight;
-
-        const isMobile = window.innerWidth <= 768;
-        const blurValue = (px: number) => (isMobile ? 'none' : `blur(${px}px)`);
-
-        contentElements.forEach((el) => {
-          const contentEl = el as HTMLElement;
-          contentEl.style.willChange = 'transform, opacity, filter';
-
-          if (scroll > enterStart && scroll <= enterEnd) {
-            // A. ENTERING STATE: Panel is rising up from below the viewport
-            const progress = (scroll - enterStart) / (enterEnd - enterStart);
-            const scale = 0.9 + (progress * 0.1);
-            const opacity = Math.min(1, progress * 1.5);
-
-            contentEl.style.transform = `scale(${scale})`;
-            contentEl.style.opacity = `${opacity}`;
-            contentEl.style.filter = blurValue((1 - progress) * 15);
-          }
-          else if (scroll > exitStart && scroll <= exitEnd) {
-            // B. EXITING STATE: Panel is being covered/overlapped by the next incoming panel
-            const progress = (scroll - exitStart) / (exitEnd - exitStart);
-            const scale = 1 + (progress * 0.05);
-            const opacity = Math.max(0, 1 - (progress * 1.2));
-
-            contentEl.style.transform = `scale(${scale})`;
-            contentEl.style.opacity = `${opacity}`;
-            contentEl.style.filter = blurValue(progress * 15);
-          }
-          else if (scroll > enterEnd && scroll <= exitStart) {
-            // C. ACTIVE/FOCUS STATE: Panel is fully visible in viewport
-            contentEl.style.transform = `scale(1)`;
-            contentEl.style.opacity = `1`;
-            contentEl.style.filter = blurValue(0);
-          }
-          else {
-            // D. OFF-SCREEN STATE: Panel is out of view (hidden)
-            contentEl.style.transform = `scale(0.9)`;
-            contentEl.style.opacity = '0';
-            contentEl.style.filter = blurValue(15);
-          }
-        });
-      });
-    };
-
-    lenis.on('scroll', onScroll);
+    // the hold: empty scroll after each page, during which it stays fully visible
+    const layout = () => panels.forEach((p, k) => { p.style.marginBottom = desktop.matches && k < panels.length - 1 ? `${HOLD * window.innerHeight}px` : ''; });
+    layout();
+    refreshRef.current = () => update(window.scrollY);
+    const onResize = () => { layout(); update(window.scrollY); };
+    window.addEventListener('resize', onResize);
+    lenis.on('scroll', ({ scroll }: { scroll: number }) => update(scroll));
+    update(window.scrollY);
 
     return () => {
       lenis.destroy();
-      window.removeEventListener('resize', setPanelBounds);
+      window.removeEventListener('resize', onResize);
+      covers.forEach(c => c?.remove());
+      refreshRef.current = null;
     };
   }, []);
 
@@ -210,13 +236,13 @@ function App() {
             alignItems: 'center'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', fontSize: 'clamp(13px, 2vw, 16px)' }}>
-                AMAN©
+              <div style={{ fontWeight: 600, letterSpacing: '0.18em', color: 'var(--text-primary)', fontSize: 'clamp(13px, 2vw, 16px)' }}>
+                MAHIR©
               </div>
             </div>
 
             {/* Desktop nav links */}
-            <div className="nav-desktop-links" style={{ display: 'flex', gap: 'var(--spacing-40)', fontWeight: 500 }}>
+            <div className="nav-desktop-links" style={{ display: 'flex', gap: 'clamp(14px, 2vw, 40px)', fontWeight: 500 }}>
               <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit', color: 'var(--text-primary)' }}>HOME?</button>
               <button onClick={() => navigateTo('#about')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>WHOAMI?</button>
               <button onClick={() => navigateTo('#techstack')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>TECHSTACK?</button>
@@ -224,6 +250,7 @@ function App() {
               <button onClick={() => navigateTo('#projects')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>PROJECTS?</button>
               <button onClick={() => navigateTo('#contact')} className="link-underline" style={{ background: 'none', border: 'none', fontSize: 'inherit', fontFamily: 'Inter', textTransform: 'inherit' }}>TALK?</button>
               <LifeMenu />
+              <ScrollMenu value={scrollStyle} onChange={setScrollStyle} />
             </div>
 
             {/* See Aman's Life dropdown + hamburger (mobile only) */}

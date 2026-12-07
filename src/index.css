@@ -7,6 +7,8 @@
   --bg-secondary: #111111;
   --text-primary: #FFFFFF;
   --heading: #FFFFFF;
+  --fg-rgb: 255, 255, 255; /* defaults for the dark start theme; applyTheme overrides these */
+  --bg-rgb: 10, 10, 10;
   --sec-title: clamp(32px, min(8vw, 11vh), 110px); /* one size for every page heading */
   --text-secondary: #A1A1A1;
   --accent-light: rgba(255, 255, 255, 0.9);
@@ -1023,3 +1025,11 @@ h1, h2, h3, .about-iam { color: var(--heading) !important; transition: color .4s
 @media (max-width: 768px) {
   .stack-panel.stunning { min-height: 100svh !important; }
 }
+
+/* ---- Page-to-page reveal from the middle (see the effect in App.tsx) ---- */
+.panel-cover { position: absolute; inset: 0; z-index: 50; display: none; place-items: center; background: var(--bg-primary); pointer-events: none; }
+.pc-text { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; text-transform: uppercase; font-size: clamp(40px, 9vw, 150px); letter-spacing: 0; line-height: 1; white-space: nowrap; color: var(--heading); opacity: .55; } /* --heading is white on the red page */
+.pc-char { display: inline-block; opacity: 0; font-size: inherit; color: inherit; font-weight: inherit; line-height: inherit; will-change: transform, opacity; }
+@media (min-width: 769px) { .stack-panel { height: 100vh; min-height: 0; overflow: hidden; } }
+@media (max-width: 768px) { .panel-cover { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .panel-cover { display: none !important; } }

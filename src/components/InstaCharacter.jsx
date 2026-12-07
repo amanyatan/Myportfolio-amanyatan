@@ -54,7 +54,7 @@ export const InstaCharacter = () => {
         position: 'absolute',
         left: '50%',
         transform: 'translateX(-50%)',
-        bottom: `calc(100% - 3px - ${(0.221 * size).toFixed(1)}px)`, // feet on the icon's top edge
+        bottom: `calc(100% - 19px - ${(0.221 * size).toFixed(1)}px)`, // feet on the icon's top edge
         width: `${size}px`,
         height: `${size}px`,
         imageRendering: 'pixelated',

@@ -4,7 +4,9 @@ export const useScrollReveal = (dependency?: any) => {
   useEffect(() => {
     const observerOptions = {
       root: null,
-      rootMargin: '0px 0px -25% 0px', // Trigger at 75% of viewport
+      // Desktop pages are pinned (they open in place, they don't scroll up), so anything in the bottom quarter would
+      // never reveal with the old -25% margin. Phones still scroll naturally, so they keep it.
+      rootMargin: window.matchMedia('(min-width: 769px)').matches ? '0px' : '0px 0px -25% 0px',
       threshold: 0,
     };
 

@@ -224,7 +224,12 @@ export const TechStackSection: React.FC = () => {
               overflow: 'hidden',
               border: '1px solid var(--border)',
               background: 'rgba(var(--fg-rgb),0.03)',
-              alignSelf: 'stretch',
+              alignSelf: 'start',
+              justifySelf: 'center',
+              width: 'fit-content',
+              maxWidth: '100%',
+              // rise up beside the heading so the resume can be taller
+              marginTop: 'calc(-0.9 * var(--sec-title) - clamp(14px, 3vh, 40px))',
             }}
           >
             <button
@@ -246,11 +251,11 @@ export const TechStackSection: React.FC = () => {
                 alt="My resume"
                 style={{
                   display: 'block',
-                  width: '100%',
+                  width: 'auto',
                   height: 'auto',
-                  maxHeight: '62vh',
-                  objectFit: 'cover',
-                  objectPosition: 'top center',
+                  maxWidth: '100%',
+                  maxHeight: '70vh', // the whole resume, never cropped
+                  objectFit: 'contain',
                 }}
               />
             </button>
@@ -259,20 +264,15 @@ export const TechStackSection: React.FC = () => {
             <div
               className="techstack-resume-foot"
               style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '14px 16px',
-                background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 100%)',
+                padding: '12px 16px',
               }}
             >
               <span
                 style={{
-                  color: 'var(--text-primary)',
+                  color: 'var(--heading)',
                   fontWeight: 600,
                   fontSize: 'clamp(14px, 1.5vw, 17px)',
                   letterSpacing: '0.02em',
